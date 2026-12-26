@@ -31,8 +31,33 @@ function showCard() {
     el("explanation").textContent = card.Explanation || "";
 }
 
+function setFlipped(flipped) {
+    el("flashcard").classList.toggle("flipped", flipped);
+    el("card-front").setAttribute("aria-hidden", flipped);
+    el("card-back").setAttribute("aria-hidden", !flipped);
+}
+
+function flipCard() {
+    if (flashcards.length === 0) return;
+    setFlipped(!el("flashcard").classList.contains("flipped"));
+}
+
+// Turn to the French side without animating, so that the next card's
+// translation can't be seen while the card turns back.
+function resetFlip() {
+    const card = el("flashcard");
+    card.classList.add("no-animation");
+    setFlipped(false);
+    // Reading the styles applies them now, before animations are back on
+    getComputedStyle(el("card-inner")).transform;
+    getComputedStyle(el("card-front")).visibility;
+    getComputedStyle(el("card-back")).visibility;
+    card.classList.remove("no-animation");
+}
+
 function nextCard() {
     if (flashcards.length === 0) return;
+    resetFlip();
     current = Math.floor(Math.random() * flashcards.length);
     showCard();
 }
@@ -88,6 +113,7 @@ async function addFlashcard(event) {
     }
     flashcards.push(data);
     current = flashcards.length - 1;
+    resetFlip();
     showCard();
     el("add-form").reset();
     alert("Flashcard added successfully!");
@@ -117,6 +143,12 @@ function showControls(session) {
     document.querySelectorAll(".signed-out").forEach((e) => { e.hidden = !!session; });
 }
 
+el("flashcard").addEventListener("click", flipCard);
+el("flashcard").addEventListener("keydown", (event) => {
+    if (event.key !== "Enter" && event.key !== " ") return;
+    event.preventDefault(); // Space would scroll the page
+    if (!event.repeat) flipCard();
+});
 el("next-button").addEventListener("click", nextCard);
 el("update-button").addEventListener("click", updateFlashcard);
 el("add-form").addEventListener("submit", addFlashcard);

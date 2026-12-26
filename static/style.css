@@ -17,21 +17,75 @@ body {
     align-items: center;
 }
 
-/* Flashcard appearance */
+/* Flashcard: #card-inner turns, with one face on each side */
 #flashcard {
-    background-color: #ffffff;
-    border: 2px solid #e0e0e0;
-    border-radius: 12px;
-    padding: 30px;
-    width: 350px;
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
-    text-align: center;
+    width: 414px;
+    max-width: 90vw;
     margin-bottom: 20px;
+    perspective: 1000px;
+    cursor: pointer;
     transition: transform 0.3s ease;
 }
 
 #flashcard:hover {
     transform: scale(1.02);
+}
+
+#card-inner {
+    display: grid;
+    transform-style: preserve-3d;
+    transition: transform 0.6s ease-in-out;
+}
+
+#flashcard.flipped #card-inner {
+    transform: rotateY(180deg);
+}
+
+/* Both faces share one grid cell, so the card fits the longer side */
+.card-face {
+    grid-area: 1 / 1;
+    box-sizing: border-box;
+    min-width: 0;
+    min-height: 220px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: 30px;
+    background-color: #ffffff;
+    border: 2px solid #e0e0e0;
+    border-radius: 12px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+    text-align: center;
+    overflow-wrap: anywhere;
+    -webkit-backface-visibility: hidden;
+    backface-visibility: hidden;
+    /* Swap sides halfway through the turn, when the card is edge-on */
+    transition: visibility 0s 0.3s;
+}
+
+#card-back {
+    transform: rotateY(180deg);
+}
+
+#flashcard:not(.flipped) #card-back,
+#flashcard.flipped #card-front {
+    visibility: hidden;
+}
+
+#flashcard.no-animation #card-inner,
+#flashcard.no-animation .card-face {
+    transition: none;
+}
+
+.card-face p:empty {
+    display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    #card-inner,
+    .card-face {
+        transition: none;
+    }
 }
 
 /* Text content */

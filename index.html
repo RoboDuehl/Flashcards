@@ -9,11 +9,17 @@
 <body>
 
     <div id="flashcard-container">
-        <div id="flashcard">
-            <h2 id="french">Loading...</h2>
-            <p id="english"></p>
-            <p id="german"></p>
-            <p id="explanation"></p>
+        <div id="flashcard" role="button" tabindex="0" title="Click to flip">
+            <div id="card-inner">
+                <div id="card-front" class="card-face" aria-live="polite">
+                    <h2 id="french">Loading...</h2>
+                </div>
+                <div id="card-back" class="card-face" aria-live="polite" aria-hidden="true">
+                    <p id="english"></p>
+                    <p id="german"></p>
+                    <p id="explanation"></p>
+                </div>
+            </div>
         </div>
         <div>
             <button type="button" id="next-button">Next</button>
