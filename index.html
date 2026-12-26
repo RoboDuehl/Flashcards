@@ -3,20 +3,39 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Vocabulary Flashcards</title>
+    <title>Flashcards</title>
     <link rel="stylesheet" href="static/style.css">
 </head>
 <body>
 
-    <div id="flashcard-container">
+    <!-- The links set the part after # in the address; script.js reads it -->
+    <main id="landing">
+        <h1>Flashcards</h1>
+        <h2>Languages</h2>
+        <nav class="tiles" aria-label="Languages">
+            <a class="tile" href="#french">French</a>
+            <a class="tile" href="#english">English</a>
+            <a class="tile" href="#german">German</a>
+        </nav>
+        <h2>Subjects</h2>
+        <div class="tiles">
+            <div class="tile coming-soon">Psychology <small>Coming soon</small></div>
+            <div class="tile coming-soon">Tech <small>Coming soon</small></div>
+            <div class="tile coming-soon">Finance <small>Coming soon</small></div>
+        </div>
+    </main>
+
+    <main id="flashcard-container" hidden>
+        <a id="back-link" href="#">&larr; All decks</a>
+        <h1 id="deck-title"></h1>
         <div id="flashcard" role="button" tabindex="0" title="Click to flip">
             <div id="card-inner">
                 <div id="card-front" class="card-face" aria-live="polite">
-                    <h2 id="french">Loading...</h2>
+                    <h2 id="front-word">Loading...</h2>
                 </div>
                 <div id="card-back" class="card-face" aria-live="polite" aria-hidden="true">
-                    <p id="english"></p>
-                    <p id="german"></p>
+                    <p id="back-word-1"></p>
+                    <p id="back-word-2"></p>
                     <p id="explanation"></p>
                 </div>
             </div>
@@ -52,7 +71,7 @@
             <input type="password" id="login-password" placeholder="Password" aria-label="Password" autocomplete="current-password" required>
             <button type="submit">Log in to edit</button>
         </form>
-    </div>
+    </main>
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="static/config.js"></script>

@@ -3,8 +3,18 @@ const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 // Table and column names are case-sensitive in Supabase
 const TABLE = "French";
 
+// Which column is on the front and which are on the back, by address (#french).
+// All three languages use the same table.
+const DECKS = {
+    french: { front: "French", back: ["English", "German"] },
+    english: { front: "English", back: ["French", "German"] },
+    german: { front: "German", back: ["French", "English"] },
+};
+
 let flashcards = [];
-let current = 0;
+let loadMessage = "Loading..."; // shown instead of a card until they have loaded
+let deck = null; // one of DECKS, or null on the landing page
+let current = null; // the card on screen
 let editing = null; // the card being updated, or null when adding
 
 const el = (id) => document.getElementById(id);
@@ -13,23 +23,39 @@ async function loadFlashcards() {
     const { data, error } = await db.from(TABLE).select("*").order("id");
     if (error) {
         console.error("Load failed:", error);
-        el("french").textContent = "Could not load flashcards";
-        return;
+        loadMessage = "Could not load flashcards";
+    } else {
+        flashcards = data;
+        loadMessage = "";
     }
-    flashcards = data;
+    openDeck();
+}
+
+// Cards with nothing to put on the front are left out
+const deckCards = () => flashcards.filter((card) => card[deck.front]);
+
+// Show the deck named in the address, or the landing page if there is none
+function openDeck() {
+    const name = location.hash.slice(1);
+    deck = Object.hasOwn(DECKS, name) ? DECKS[name] : null;
+    el("landing").hidden = !!deck;
+    el("flashcard-container").hidden = !deck;
+    closeForm();
+    showMessage("");
+    if (!deck) return;
+
+    el("deck-title").textContent = deck.front;
+    current = deckCards()[0] || null;
+    resetFlip();
     showCard();
 }
 
 function showCard() {
-    if (flashcards.length === 0) {
-        el("french").textContent = "No flashcards yet";
-        return;
-    }
-    const card = flashcards[current];
-    el("french").textContent = card.French;
-    el("english").textContent = card.English || "";
-    el("german").textContent = card.German || "";
-    el("explanation").textContent = card.Explanation || "";
+    const empty = loadMessage || `No cards with a ${deck.front} word yet`;
+    el("front-word").textContent = current ? current[deck.front] : empty;
+    el("back-word-1").textContent = current?.[deck.back[0]] || "";
+    el("back-word-2").textContent = current?.[deck.back[1]] || "";
+    el("explanation").textContent = current?.Explanation || "";
 }
 
 function setFlipped(flipped) {
@@ -39,11 +65,11 @@ function setFlipped(flipped) {
 }
 
 function flipCard() {
-    if (flashcards.length === 0) return;
+    if (!current) return;
     setFlipped(!el("flashcard").classList.contains("flipped"));
 }
 
-// Turn to the French side without animating, so that the next card's
+// Turn to the front without animating, so that the next card's
 // translation can't be seen while the card turns back.
 function resetFlip() {
     const card = el("flashcard");
@@ -57,10 +83,11 @@ function resetFlip() {
 }
 
 function nextCard() {
-    if (flashcards.length === 0) return;
+    const cards = deckCards();
+    if (cards.length === 0) return;
     showMessage("");
     resetFlip();
-    current = Math.floor(Math.random() * flashcards.length);
+    current = cards[Math.floor(Math.random() * cards.length)];
     showCard();
 }
 
@@ -123,12 +150,26 @@ async function saveCard(event) {
         Object.assign(card, data);
     } else {
         flashcards.push(data);
-        current = flashcards.length - 1;
-        resetFlip();
+    }
+    if (!deck) return; // went back to the landing page while saving
+
+    closeForm();
+    const done = card ? "Flashcard updated." : "Flashcard added.";
+    if (data[deck.front]) {
+        if (!card) {
+            current = data;
+            resetFlip();
+        }
+        showMessage(done);
+    } else {
+        // Without a word for the front, the card isn't part of this deck
+        if (card) {
+            current = deckCards()[0] || null;
+            resetFlip();
+        }
+        showMessage(`${done} It has no ${deck.front} word, so it isn't in this deck.`);
     }
     showCard();
-    closeForm();
-    showMessage(card ? "Flashcard updated." : "Flashcard added.");
 }
 
 async function logIn(event) {
@@ -165,7 +206,7 @@ el("flashcard").addEventListener("keydown", (event) => {
 });
 el("next-button").addEventListener("click", nextCard);
 el("update-button").addEventListener("click", () => {
-    if (flashcards.length > 0) openForm(flashcards[current]);
+    if (current) openForm(current);
 });
 el("add-button").addEventListener("click", () => openForm(null));
 el("card-form").addEventListener("submit", saveCard);
@@ -178,4 +219,6 @@ el("logout-button").addEventListener("click", logOut);
 
 // Fires on page load as well as on login and logout
 db.auth.onAuthStateChange((_event, session) => showControls(session));
+window.addEventListener("hashchange", openDeck);
+openDeck();
 loadFlashcards();

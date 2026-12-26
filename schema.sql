@@ -17,6 +17,8 @@ alter table public."French" enable row level security;
 revoke all on public."French" from anon, authenticated;
 grant select on public."French" to anon, authenticated;
 grant insert, update on public."French" to authenticated;
+-- For the add-flashcard function, which the Siri shortcut uses
+grant insert on public."French" to service_role;
 
 drop policy if exists "public read" on public."French";
 create policy "public read" on public."French"
