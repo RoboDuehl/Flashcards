@@ -7,7 +7,7 @@ body {
     display: flex;
     justify-content: center;
     align-items: center;
-    height: 100vh;
+    min-height: 100vh;
 }
 
 /* Flashcard container */
@@ -66,4 +66,23 @@ button {
 
 button:hover {
     background-color: #1a5fc0;
+}
+
+/* Add and login forms */
+form {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    width: 100%;
+    margin: 20px 0;
+}
+
+input,
+select {
+    padding: 10px;
+    font-size: 1em;
+}
+
+[hidden] {
+    display: none !important;
 }

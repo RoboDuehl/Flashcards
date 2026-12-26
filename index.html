@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Vocabulary Flashcards</title>
+    <link rel="stylesheet" href="static/style.css">
+</head>
+<body>
+
+    <div id="flashcard-container">
+        <div id="flashcard">
+            <h2 id="word">Loading...</h2>
+            <p id="meaning"></p>
+            <p id="example"></p>
+        </div>
+        <div>
+            <button type="button" id="next-button">Next</button>
+            <button type="button" id="update-button" class="signed-in" hidden>Update</button>
+        </div>
+
+        <form id="add-form" class="signed-in" hidden>
+            <input type="text" id="new-word" placeholder="Word" aria-label="Word" required>
+            <input type="text" id="new-meaning" placeholder="Meaning" aria-label="Meaning" required>
+            <input type="text" id="new-example" placeholder="Example Sentence" aria-label="Example sentence">
+
+            <label for="new-category">Subject:</label>
+            <select id="new-category">
+                <option value="vocabulary">vocabulary</option>
+                <option value="psychology">psychology</option>
+            </select>
+
+            <button type="submit">Add Flashcard</button>
+        </form>
+        <button type="button" id="logout-button" class="signed-in" hidden>Log out</button>
+
+        <form id="login-form" class="signed-out" hidden>
+            <input type="email" id="login-email" placeholder="Email" aria-label="Email" autocomplete="username" required>
+            <input type="password" id="login-password" placeholder="Password" aria-label="Password" autocomplete="current-password" required>
+            <button type="submit">Log in to edit</button>
+        </form>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="static/config.js"></script>
+    <script src="static/script.js"></script>
+</body>
+</html>
