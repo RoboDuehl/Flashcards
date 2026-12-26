@@ -10,9 +10,10 @@
 
     <div id="flashcard-container">
         <div id="flashcard">
-            <h2 id="word">Loading...</h2>
-            <p id="meaning"></p>
-            <p id="example"></p>
+            <h2 id="french">Loading...</h2>
+            <p id="english"></p>
+            <p id="german"></p>
+            <p id="explanation"></p>
         </div>
         <div>
             <button type="button" id="next-button">Next</button>
@@ -20,15 +21,10 @@
         </div>
 
         <form id="add-form" class="signed-in" hidden>
-            <input type="text" id="new-word" placeholder="Word" aria-label="Word" required>
-            <input type="text" id="new-meaning" placeholder="Meaning" aria-label="Meaning" required>
-            <input type="text" id="new-example" placeholder="Example Sentence" aria-label="Example sentence">
-
-            <label for="new-category">Subject:</label>
-            <select id="new-category">
-                <option value="vocabulary">vocabulary</option>
-                <option value="psychology">psychology</option>
-            </select>
+            <input type="text" id="new-french" placeholder="French" aria-label="French" required>
+            <input type="text" id="new-english" placeholder="English" aria-label="English">
+            <input type="text" id="new-german" placeholder="German" aria-label="German">
+            <input type="text" id="new-explanation" placeholder="Explanation" aria-label="Explanation">
 
             <button type="submit">Add Flashcard</button>
         </form>

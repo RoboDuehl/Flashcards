@@ -1,24 +1,31 @@
--- Run once in the Supabase SQL Editor, before importing cards.csv.
+-- Run in the Supabase SQL Editor. Safe to run on an existing "French" table:
+-- it keeps the table and its cards, and only sets the access rules.
+-- The quotes matter: without them Postgres reads French as french.
 
-create table public.flashcards (
+create table if not exists public."French" (
     id bigint generated always as identity primary key,
-    word text not null,
-    meaning text not null,
-    example text,
-    category text not null default 'vocabulary'
+    "French" text not null,
+    "English" text,
+    "German" text,
+    "Explanation" text
 );
 
 -- The page and its key are public, so these rules are what protects the data.
 -- Also turn off new sign-ups in Supabase: any signed-in user can add and edit.
-alter table public.flashcards enable row level security;
+alter table public."French" enable row level security;
 
-revoke all on public.flashcards from anon, authenticated;
-grant select on public.flashcards to anon, authenticated;
-grant insert, update on public.flashcards to authenticated;
+revoke all on public."French" from anon, authenticated;
+grant select on public."French" to anon, authenticated;
+grant insert, update on public."French" to authenticated;
 
-create policy "public read" on public.flashcards
+drop policy if exists "public read" on public."French";
+create policy "public read" on public."French"
     for select to anon, authenticated using (true);
-create policy "signed-in insert" on public.flashcards
+
+drop policy if exists "signed-in insert" on public."French";
+create policy "signed-in insert" on public."French"
     for insert to authenticated with check (true);
-create policy "signed-in update" on public.flashcards
+
+drop policy if exists "signed-in update" on public."French";
+create policy "signed-in update" on public."French"
     for update to authenticated using (true) with check (true);

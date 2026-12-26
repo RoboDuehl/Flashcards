@@ -1,15 +1,18 @@
 const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
+// Table and column names are case-sensitive in Supabase
+const TABLE = "French";
+
 let flashcards = [];
 let current = 0;
 
 const el = (id) => document.getElementById(id);
 
 async function loadFlashcards() {
-    const { data, error } = await db.from("flashcards").select("*").order("id");
+    const { data, error } = await db.from(TABLE).select("*").order("id");
     if (error) {
         console.error("Load failed:", error);
-        el("word").textContent = "Could not load flashcards";
+        el("french").textContent = "Could not load flashcards";
         return;
     }
     flashcards = data;
@@ -18,13 +21,14 @@ async function loadFlashcards() {
 
 function showCard() {
     if (flashcards.length === 0) {
-        el("word").textContent = "No flashcards yet";
+        el("french").textContent = "No flashcards yet";
         return;
     }
     const card = flashcards[current];
-    el("word").textContent = card.word;
-    el("meaning").textContent = card.meaning;
-    el("example").textContent = card.example || "";
+    el("french").textContent = card.French;
+    el("english").textContent = card.English || "";
+    el("german").textContent = card.German || "";
+    el("explanation").textContent = card.Explanation || "";
 }
 
 function nextCard() {
@@ -37,22 +41,16 @@ async function updateFlashcard() {
     const card = flashcards[current];
     if (!card) return;
 
-    // prompt() returns null when the user presses Cancel
-    const newMeaning = prompt("Enter new meaning:", card.meaning);
-    if (newMeaning === null) return;
-    const newExample = prompt("Enter new example:", card.example || "");
-    if (newExample === null) return;
-
-    const meaning = newMeaning.trim();
-    const example = newExample.trim() || null;
-    if (!meaning) {
-        alert("Meaning is required.");
-        return;
+    const changes = {};
+    for (const column of ["English", "German", "Explanation"]) {
+        const value = prompt(`${column} for "${card.French}":`, card[column] || "");
+        if (value === null) return; // Cancel: change nothing
+        changes[column] = value.trim() || null;
     }
 
     const { data, error } = await db
-        .from("flashcards")
-        .update({ meaning, example })
+        .from(TABLE)
+        .update(changes)
         .eq("id", card.id)
         .select()
         .single();
@@ -69,18 +67,18 @@ async function updateFlashcard() {
 async function addFlashcard(event) {
     event.preventDefault();
 
-    const word = el("new-word").value.trim();
-    const meaning = el("new-meaning").value.trim();
-    const example = el("new-example").value.trim() || null;
-    const category = el("new-category").value;
-    if (!word || !meaning) {
-        alert("Word and meaning are required.");
+    const French = el("new-french").value.trim();
+    const English = el("new-english").value.trim() || null;
+    const German = el("new-german").value.trim() || null;
+    const Explanation = el("new-explanation").value.trim() || null;
+    if (!French || (!English && !German)) {
+        alert("French and at least one translation are required.");
         return;
     }
 
     const { data, error } = await db
-        .from("flashcards")
-        .insert({ word, meaning, example, category })
+        .from(TABLE)
+        .insert({ French, English, German, Explanation })
         .select()
         .single();
     if (error) {
