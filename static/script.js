@@ -5,6 +5,7 @@ const TABLE = "French";
 
 let flashcards = [];
 let current = 0;
+let editing = null; // the card being updated, or null when adding
 
 const el = (id) => document.getElementById(id);
 
@@ -57,66 +58,77 @@ function resetFlip() {
 
 function nextCard() {
     if (flashcards.length === 0) return;
+    showMessage("");
     resetFlip();
     current = Math.floor(Math.random() * flashcards.length);
     showCard();
 }
 
-async function updateFlashcard() {
-    const card = flashcards[current];
-    if (!card) return;
-
-    const changes = {};
-    for (const column of ["English", "German", "Explanation"]) {
-        const value = prompt(`${column} for "${card.French}":`, card[column] || "");
-        if (value === null) return; // Cancel: change nothing
-        changes[column] = value.trim() || null;
-    }
-
-    const { data, error } = await db
-        .from(TABLE)
-        .update(changes)
-        .eq("id", card.id)
-        .select()
-        .single();
-    if (error) {
-        console.error("Update failed:", error);
-        alert("Failed to update flashcard: " + error.message);
-        return;
-    }
-    Object.assign(card, data);
-    showCard();
-    alert("Flashcard updated successfully!");
+function showMessage(text, isError = false) {
+    el("message").textContent = text;
+    el("message").classList.toggle("error", isError);
 }
 
-async function addFlashcard(event) {
+// Pass a card to update it, or null to add a new one
+function openForm(card) {
+    editing = card;
+    el("form-title").textContent = card ? "Update flashcard" : "Add flashcard";
+    el("form-french").value = card?.French || "";
+    el("form-english").value = card?.English || "";
+    el("form-german").value = card?.German || "";
+    el("form-explanation").value = card?.Explanation || "";
+    showMessage("");
+    el("card-form").hidden = false;
+    el("card-actions").hidden = true;
+    el("form-french").focus();
+}
+
+function closeForm() {
+    editing = null;
+    el("card-form").hidden = true;
+    el("card-actions").hidden = false;
+}
+
+async function saveCard(event) {
     event.preventDefault();
 
-    const French = el("new-french").value.trim();
-    const English = el("new-english").value.trim() || null;
-    const German = el("new-german").value.trim() || null;
-    const Explanation = el("new-explanation").value.trim() || null;
-    if (!French || (!English && !German)) {
-        alert("French and at least one translation are required.");
+    const card = editing;
+    const values = {
+        French: el("form-french").value.trim(),
+        English: el("form-english").value.trim() || null,
+        German: el("form-german").value.trim() || null,
+        Explanation: el("form-explanation").value.trim() || null,
+    };
+    if (!values.French || (!values.English && !values.German)) {
+        showMessage("French and at least one translation are required.", true);
         return;
     }
 
-    const { data, error } = await db
-        .from(TABLE)
-        .insert({ French, English, German, Explanation })
-        .select()
-        .single();
+    // Off while saving, so that a double click can't add the card twice
+    el("save-button").disabled = true;
+    el("cancel-button").disabled = true;
+    const query = card
+        ? db.from(TABLE).update(values).eq("id", card.id)
+        : db.from(TABLE).insert(values);
+    const { data, error } = await query.select().single();
+    el("save-button").disabled = false;
+    el("cancel-button").disabled = false;
+
     if (error) {
-        console.error("Add failed:", error);
-        alert("Failed to add flashcard: " + error.message);
+        console.error("Save failed:", error);
+        showMessage("Could not save the flashcard: " + error.message, true);
         return;
     }
-    flashcards.push(data);
-    current = flashcards.length - 1;
-    resetFlip();
+    if (card) {
+        Object.assign(card, data);
+    } else {
+        flashcards.push(data);
+        current = flashcards.length - 1;
+        resetFlip();
+    }
     showCard();
-    el("add-form").reset();
-    alert("Flashcard added successfully!");
+    closeForm();
+    showMessage(card ? "Flashcard updated." : "Flashcard added.");
 }
 
 async function logIn(event) {
@@ -126,21 +138,23 @@ async function logIn(event) {
         password: el("login-password").value,
     });
     if (error) {
-        alert("Login failed: " + error.message);
+        showMessage("Login failed: " + error.message, true);
         return;
     }
     el("login-form").reset();
+    showMessage("");
 }
 
 async function logOut() {
     const { error } = await db.auth.signOut();
-    if (error) alert("Logout failed: " + error.message);
+    showMessage(error ? "Logout failed: " + error.message : "", !!error);
 }
 
 // Only hides the controls; the policies in schema.sql are what block edits.
 function showControls(session) {
     document.querySelectorAll(".signed-in").forEach((e) => { e.hidden = !session; });
     document.querySelectorAll(".signed-out").forEach((e) => { e.hidden = !!session; });
+    if (!session) closeForm();
 }
 
 el("flashcard").addEventListener("click", flipCard);
@@ -150,8 +164,15 @@ el("flashcard").addEventListener("keydown", (event) => {
     if (!event.repeat) flipCard();
 });
 el("next-button").addEventListener("click", nextCard);
-el("update-button").addEventListener("click", updateFlashcard);
-el("add-form").addEventListener("submit", addFlashcard);
+el("update-button").addEventListener("click", () => {
+    if (flashcards.length > 0) openForm(flashcards[current]);
+});
+el("add-button").addEventListener("click", () => openForm(null));
+el("card-form").addEventListener("submit", saveCard);
+el("cancel-button").addEventListener("click", () => {
+    closeForm();
+    showMessage("");
+});
 el("login-form").addEventListener("submit", logIn);
 el("logout-button").addEventListener("click", logOut);
 

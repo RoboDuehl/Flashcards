@@ -21,19 +21,30 @@
                 </div>
             </div>
         </div>
-        <div>
+        <div id="card-actions">
             <button type="button" id="next-button">Next</button>
             <button type="button" id="update-button" class="signed-in" hidden>Update</button>
+            <button type="button" id="add-button" class="signed-in" hidden>Add Flashcard</button>
         </div>
 
-        <form id="add-form" class="signed-in" hidden>
-            <input type="text" id="new-french" placeholder="French" aria-label="French" required>
-            <input type="text" id="new-english" placeholder="English" aria-label="English">
-            <input type="text" id="new-german" placeholder="German" aria-label="German">
-            <input type="text" id="new-explanation" placeholder="Explanation" aria-label="Explanation">
-
-            <button type="submit">Add Flashcard</button>
+        <!-- Used for both adding and updating; script.js opens it -->
+        <form id="card-form" hidden>
+            <h3 id="form-title"></h3>
+            <label for="form-french">French</label>
+            <input type="text" id="form-french" required>
+            <label for="form-english">English</label>
+            <input type="text" id="form-english">
+            <label for="form-german">German</label>
+            <input type="text" id="form-german">
+            <label for="form-explanation">Explanation</label>
+            <input type="text" id="form-explanation">
+            <div class="form-buttons">
+                <button type="submit" id="save-button">Save</button>
+                <button type="button" id="cancel-button">Cancel</button>
+            </div>
         </form>
+        <p id="message" role="status"></p>
+
         <button type="button" id="logout-button" class="signed-in" hidden>Log out</button>
 
         <form id="login-form" class="signed-out" hidden>
