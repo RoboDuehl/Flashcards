@@ -73,6 +73,9 @@ function showCard() {
     el("back-word-1").textContent = current?.[deck.back[0]] || "";
     el("back-word-2").textContent = current?.[deck.back[1]] || "";
     el("explanation").textContent = current?.Explanation || "";
+    // Nothing to turn to or update in an empty deck
+    el("next-button").disabled = !current;
+    el("update-button").disabled = !current;
 }
 
 function setFlipped(flipped) {
