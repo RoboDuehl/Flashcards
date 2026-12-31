@@ -173,6 +173,7 @@ a.tile:focus-visible {
 }
 
 #explanation {
+    white-space: pre-line; /* keep line breaks */
     font-style: italic;
     color: #444;
 }
@@ -202,10 +203,21 @@ form {
     margin: 20px 0;
 }
 
+#form-fields {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
 input,
-select {
+textarea {
     padding: 10px;
-    font-size: 1em;
+    font: inherit;
+}
+
+textarea {
+    min-height: 80px;
+    resize: vertical;
 }
 
 #card-actions,

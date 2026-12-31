@@ -20,4 +20,4 @@ A shortcut can add cards through the Edge Function in `supabase/functions/add-fl
 3. In the shortcut, send a POST request to `https://YOUR-PROJECT.supabase.co/functions/v1/add-flashcard` with the headers `apikey` (publishable key) and `x-flashcard-code` (the secret value), and a JSON body with `French`, `English`, `German` and `Explanation`. French and one translation are required.
 
 ## Limits
-Supabase returns at most 1000 rows per request by default, so beyond 1000 cards `loadFlashcards()` needs to load them in pages.
+Supabase returns at most 1000 rows per request by default, so beyond 1000 cards `loadCards()` needs to load them in pages.

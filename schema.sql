@@ -31,3 +31,29 @@ create policy "signed-in insert" on public."French"
 drop policy if exists "signed-in update" on public."French";
 create policy "signed-in update" on public."French"
     for update to authenticated using (true) with check (true);
+
+
+-- Psychology: Word on the front of the card, Explanation on the back.
+create table if not exists public."Psychology" (
+    id bigint generated always as identity primary key,
+    "Word" text not null,
+    "Explanation" text not null
+);
+
+alter table public."Psychology" enable row level security;
+
+revoke all on public."Psychology" from anon, authenticated;
+grant select on public."Psychology" to anon, authenticated;
+grant insert, update on public."Psychology" to authenticated;
+
+drop policy if exists "public read" on public."Psychology";
+create policy "public read" on public."Psychology"
+    for select to anon, authenticated using (true);
+
+drop policy if exists "signed-in insert" on public."Psychology";
+create policy "signed-in insert" on public."Psychology"
+    for insert to authenticated with check (true);
+
+drop policy if exists "signed-in update" on public."Psychology";
+create policy "signed-in update" on public."Psychology"
+    for update to authenticated using (true) with check (true);

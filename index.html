@@ -19,7 +19,7 @@
         </nav>
         <h2>Subjects</h2>
         <div class="tiles">
-            <div class="tile coming-soon">Psychology <small>Coming soon</small></div>
+            <a class="tile" href="#psychology">Psychology</a>
             <div class="tile coming-soon">Tech <small>Coming soon</small></div>
             <div class="tile coming-soon">Finance <small>Coming soon</small></div>
         </div>
@@ -49,14 +49,7 @@
         <!-- Used for both adding and updating; script.js opens it -->
         <form id="card-form" hidden>
             <h3 id="form-title"></h3>
-            <label for="form-french">French</label>
-            <input type="text" id="form-french" required>
-            <label for="form-english">English</label>
-            <input type="text" id="form-english">
-            <label for="form-german">German</label>
-            <input type="text" id="form-german">
-            <label for="form-explanation">Explanation</label>
-            <input type="text" id="form-explanation">
+            <div id="form-fields"></div>
             <div class="form-buttons">
                 <button type="submit" id="save-button">Save</button>
                 <button type="button" id="cancel-button">Cancel</button>

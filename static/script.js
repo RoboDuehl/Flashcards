@@ -1,38 +1,54 @@
 const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
-// Table and column names are case-sensitive in Supabase
-const TABLE = "French";
-
-// Which column is on the front and which are on the back, by address (#french).
-// All three languages use the same table.
-const DECKS = {
-    french: { front: "French", back: ["English", "German"] },
-    english: { front: "English", back: ["French", "German"] },
-    german: { front: "German", back: ["French", "English"] },
+// Each Supabase table: its columns in form order, and what a card must have.
+// Table and column names are case-sensitive in Supabase.
+const TABLES = {
+    French: {
+        columns: ["French", "English", "German", "Explanation"],
+        isComplete: (card) => card.French && (card.English || card.German),
+        incomplete: "French and at least one translation are required.",
+    },
+    Psychology: {
+        columns: ["Word", "Explanation"],
+        isComplete: (card) => card.Word && card.Explanation,
+        incomplete: "Word and explanation are required.",
+    },
 };
 
-let flashcards = [];
-let loadMessage = "Loading..."; // shown instead of a card until they have loaded
+// Each deck, by address (#french): its table and which columns are on which side.
+// All three languages use the same table.
+const DECKS = {
+    french: { title: "French", table: "French", front: "French", back: ["English", "German"] },
+    english: { title: "English", table: "French", front: "English", back: ["French", "German"] },
+    german: { title: "German", table: "French", front: "German", back: ["French", "English"] },
+    psychology: { title: "Psychology", table: "Psychology", front: "Word", back: [] },
+};
+
+const cards = {}; // the loaded cards, by table
 let deck = null; // one of DECKS, or null on the landing page
 let current = null; // the card on screen
 let editing = null; // the card being updated, or null when adding
 
 const el = (id) => document.getElementById(id);
 
-async function loadFlashcards() {
-    const { data, error } = await db.from(TABLE).select("*").order("id");
-    if (error) {
-        console.error("Load failed:", error);
-        loadMessage = "Could not load flashcards";
-    } else {
-        flashcards = data;
-        loadMessage = "";
-    }
-    openDeck();
+async function loadCards(table) {
+    const { data, error } = await db.from(table).select("*").order("id");
+    if (error) console.error("Load failed:", error);
+    else cards[table] = data;
+
+    if (deck?.table !== table) return; // went to another deck while loading
+    if (error) el("front-word").textContent = "Could not load flashcards";
+    else showFirstCard();
 }
 
 // Cards with nothing to put on the front are left out
-const deckCards = () => flashcards.filter((card) => card[deck.front]);
+const deckCards = () => (cards[deck.table] || []).filter((card) => card[deck.front]);
+
+function showFirstCard() {
+    current = deckCards()[0] || null;
+    resetFlip();
+    showCard();
+}
 
 // Show the deck named in the address, or the landing page if there is none
 function openDeck() {
@@ -44,15 +60,16 @@ function openDeck() {
     showMessage("");
     if (!deck) return;
 
-    el("deck-title").textContent = deck.front;
-    current = deckCards()[0] || null;
-    resetFlip();
-    showCard();
+    el("deck-title").textContent = deck.title;
+    showFirstCard();
+    if (!cards[deck.table]) {
+        el("front-word").textContent = "Loading...";
+        loadCards(deck.table);
+    }
 }
 
 function showCard() {
-    const empty = loadMessage || `No cards with a ${deck.front} word yet`;
-    el("front-word").textContent = current ? current[deck.front] : empty;
+    el("front-word").textContent = current ? current[deck.front] : `No ${deck.title} cards yet`;
     el("back-word-1").textContent = current?.[deck.back[0]] || "";
     el("back-word-2").textContent = current?.[deck.back[1]] || "";
     el("explanation").textContent = current?.Explanation || "";
@@ -70,7 +87,7 @@ function flipCard() {
 }
 
 // Turn to the front without animating, so that the next card's
-// translation can't be seen while the card turns back.
+// answer can't be seen while the card turns back.
 function resetFlip() {
     const card = el("flashcard");
     card.classList.add("no-animation");
@@ -83,11 +100,11 @@ function resetFlip() {
 }
 
 function nextCard() {
-    const cards = deckCards();
-    if (cards.length === 0) return;
+    const choices = deckCards();
+    if (choices.length === 0) return;
     showMessage("");
     resetFlip();
-    current = cards[Math.floor(Math.random() * cards.length)];
+    current = choices[Math.floor(Math.random() * choices.length)];
     showCard();
 }
 
@@ -100,14 +117,19 @@ function showMessage(text, isError = false) {
 function openForm(card) {
     editing = card;
     el("form-title").textContent = card ? "Update flashcard" : "Add flashcard";
-    el("form-french").value = card?.French || "";
-    el("form-english").value = card?.English || "";
-    el("form-german").value = card?.German || "";
-    el("form-explanation").value = card?.Explanation || "";
+    el("form-fields").replaceChildren(...TABLES[deck.table].columns.flatMap((column) => {
+        const label = document.createElement("label");
+        label.htmlFor = "form-" + column;
+        label.textContent = column;
+        const field = document.createElement(column === "Explanation" ? "textarea" : "input");
+        field.id = "form-" + column;
+        field.value = card?.[column] || "";
+        return [label, field];
+    }));
     showMessage("");
     el("card-form").hidden = false;
     el("card-actions").hidden = true;
-    el("form-french").focus();
+    el("form-fields").querySelector("input").focus();
 }
 
 function closeForm() {
@@ -120,14 +142,14 @@ async function saveCard(event) {
     event.preventDefault();
 
     const card = editing;
-    const values = {
-        French: el("form-french").value.trim(),
-        English: el("form-english").value.trim() || null,
-        German: el("form-german").value.trim() || null,
-        Explanation: el("form-explanation").value.trim() || null,
-    };
-    if (!values.French || (!values.English && !values.German)) {
-        showMessage("French and at least one translation are required.", true);
+    const { table } = deck;
+    const { columns, isComplete, incomplete } = TABLES[table];
+    const values = {};
+    for (const column of columns) {
+        values[column] = el("form-" + column).value.trim() || null;
+    }
+    if (!isComplete(values)) {
+        showMessage(incomplete, true);
         return;
     }
 
@@ -135,23 +157,24 @@ async function saveCard(event) {
     el("save-button").disabled = true;
     el("cancel-button").disabled = true;
     const query = card
-        ? db.from(TABLE).update(values).eq("id", card.id)
-        : db.from(TABLE).insert(values);
+        ? db.from(table).update(values).eq("id", card.id)
+        : db.from(table).insert(values);
     const { data, error } = await query.select().single();
     el("save-button").disabled = false;
     el("cancel-button").disabled = false;
 
+    const leftDeck = deck?.table !== table; // went elsewhere while saving
     if (error) {
         console.error("Save failed:", error);
-        showMessage("Could not save the flashcard: " + error.message, true);
+        if (!leftDeck) showMessage("Could not save the flashcard: " + error.message, true);
         return;
     }
     if (card) {
         Object.assign(card, data);
     } else {
-        flashcards.push(data);
+        cards[table].push(data);
     }
-    if (!deck) return; // went back to the landing page while saving
+    if (leftDeck) return;
 
     closeForm();
     const done = card ? "Flashcard updated." : "Flashcard added.";
@@ -208,7 +231,9 @@ el("next-button").addEventListener("click", nextCard);
 el("update-button").addEventListener("click", () => {
     if (current) openForm(current);
 });
-el("add-button").addEventListener("click", () => openForm(null));
+el("add-button").addEventListener("click", () => {
+    if (cards[deck.table]) openForm(null); // only once the deck has loaded
+});
 el("card-form").addEventListener("submit", saveCard);
 el("cancel-button").addEventListener("click", () => {
     closeForm();
@@ -221,4 +246,3 @@ el("logout-button").addEventListener("click", logOut);
 db.auth.onAuthStateChange((_event, session) => showControls(session));
 window.addEventListener("hashchange", openDeck);
 openDeck();
-loadFlashcards();
